@@ -24,6 +24,12 @@ find_package(KF6WindowSystem REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.5)
 
+# Generate a qmldir for every directory with QML files. Qt before 6.8 does not
+# have this policy.
+if(QT_KNOWN_POLICY_QTP0004)
+    qt_policy(SET QTP0004 NEW)
+endif()
+
 qt_add_executable(knord
     src/main.cpp
     src/clirunner.h
@@ -44,9 +50,18 @@ qt_add_executable(knord
     src/appsettings.cpp
 )
 
+# Qt scans QML imports so that a static Qt can link the plugins they need. With
+# a shared Qt they are loaded at runtime, and the scan only produces a warning
+# for every Kirigami plugin.
+set(knord_import_scan "")
+if(QT6_IS_SHARED_LIBS_BUILD)
+    set(knord_import_scan NO_IMPORT_SCAN)
+endif()
+
 qt_add_qml_module(knord
     URI io.github.timpalpant.knord
     VERSION 1.0
+    ${knord_import_scan}
     QML_FILES
         src/qml/Main.qml
         src/qml/StatusPage.qml
